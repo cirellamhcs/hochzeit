@@ -184,18 +184,12 @@
       <p class="center">Bescheid.</p>
 
       <form class="rsvp" id="rsvp-form" novalidate>
-        <label class="field">
-          <span>Dein Name</span>
-          <input type="text" name="name" autocomplete="name" required maxlength="120"
-                 placeholder="Vor- und Nachname">
-        </label>
-
         <fieldset class="field">
-          <legend>Kommst du?</legend>
+          <legend>Kommt ihr?</legend>
           <div class="choices">
             <label class="choice">
               <input type="radio" name="attending" value="yes" required>
-              <span>Ja, ich bin dabei</span>
+              <span>Ja, wir sind dabei</span>
             </label>
             <label class="choice">
               <input type="radio" name="attending" value="no">
@@ -204,21 +198,15 @@
           </div>
         </fieldset>
 
-        <fieldset class="field" id="veg-field" hidden>
-          <legend>Isst du vegetarisch?</legend>
-          <div class="choices">
-            <label class="choice">
-              <input type="radio" name="vegetarian" value="yes">
-              <span>Ja, vegetarisch</span>
-            </label>
-            <label class="choice">
-              <input type="radio" name="vegetarian" value="no">
-              <span>Nein</span>
-            </label>
-          </div>
-        </fieldset>
+        <div class="field" id="guests-field" hidden>
+          <span id="guests-label">Wer kommt?</span>
+          <ol class="guests" id="guests"></ol>
+          <button class="add-guest" type="button" id="add-guest">
+            <span aria-hidden="true">+</span> Weitere Person hinzufügen
+          </button>
+        </div>
 
-        <label class="field">
+        <label class="field" id="message-field" hidden>
           <span>Nachricht an uns <em>(optional)</em></span>
           <textarea name="message" rows="3" maxlength="1000"
                     placeholder="Allergien, Liederwünsche, liebe Worte …"></textarea>
@@ -228,14 +216,35 @@
         <label class="hp" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
 
         <p class="form-error" id="form-error" role="alert" hidden></p>
-        <button class="btn btn--full" type="submit">Antwort senden</button>
+        <button class="btn btn--full" type="submit" id="submit" hidden>Antwort senden</button>
       </form>
+
+      <!-- Vorlage für eine Person -->
+      <template id="guest-tpl">
+        <li class="guest">
+          <div class="guest-head">
+            <span class="guest-title">Person 1</span>
+            <button class="guest-remove" type="button" aria-label="Person entfernen">Entfernen</button>
+          </div>
+          <input type="text" class="guest-name" maxlength="120" placeholder="Vor- und Nachname" autocomplete="off">
+          <div class="guest-meal">
+            <span class="sublabel">Essen</span>
+            <div class="choices choices--4">
+              <label class="choice"><input type="radio" value="fleisch"><span>Fleisch</span></label>
+              <label class="choice"><input type="radio" value="fisch"><span>Fisch</span></label>
+              <label class="choice"><input type="radio" value="vegetarisch"><span>Vegetarisch</span></label>
+              <label class="choice"><input type="radio" value="nichts"><span>Kein Essen</span></label>
+            </div>
+            <label class="check"><input type="checkbox" class="guest-child"><span>Kind</span></label>
+          </div>
+        </li>
+      </template>
 
       <div class="thanks" id="thanks" hidden>
         <svg class="thanks-heart" aria-hidden="true"><use href="#heart"/></svg>
         <h3 class="script" id="thanks-title">Danke!</h3>
         <p id="thanks-text"></p>
-        <button class="link" type="button" id="again">Noch jemanden anmelden</button>
+        <button class="link" type="button" id="again">Weitere Rückmeldung senden</button>
       </div>
     </section>
 

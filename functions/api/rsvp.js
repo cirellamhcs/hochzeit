@@ -1,4 +1,7 @@
-// POST /api/rsvp  –  speichert eine Rückmeldung
+// POST /api/rsvp  –  speichert eine Rückmeldung (ein Haushalt, mehrere Personen)
+const MEALS = ["fleisch", "fisch", "vegetarisch", "nichts"];
+const MAX_GUESTS = 15;
+
 export async function onRequestPost({ request, env }) {
   let data;
   try {
@@ -10,22 +13,44 @@ export async function onRequestPost({ request, env }) {
   // Honeypot gegen Spam-Bots: echte Gäste sehen dieses Feld nicht
   if (data.website) return json({ ok: true });
 
-  const name = String(data.name ?? "").trim().slice(0, 120);
   const attending = data.attending === "yes" ? 1 : data.attending === "no" ? 0 : null;
-  const vegetarian =
-    attending === 1 ? (data.vegetarian === "yes" ? 1 : data.vegetarian === "no" ? 0 : null) : null;
+  if (attending === null) return json({ error: "Bitte sagt uns, ob ihr kommt." }, 400);
+
+  const raw = Array.isArray(data.guests) ? data.guests : [];
+  if (raw.length === 0) return json({ error: "Bitte gebt mindestens eine Person an." }, 400);
+  if (raw.length > MAX_GUESTS) return json({ error: `Maximal ${MAX_GUESTS} Personen pro Rückmeldung.` }, 400);
+
+  const guests = [];
+  for (const [i, g] of raw.entries()) {
+    const name = String(g?.name ?? "").trim().slice(0, 120);
+    if (!name) return json({ error: `Bitte gib den Namen von Person ${i + 1} an.` }, 400);
+    let meal = null;
+    if (attending) {
+      meal = MEALS.includes(g?.meal) ? g.meal : null;
+      if (!meal) return json({ error: `Bitte wähle das Essen für ${name}.` }, 400);
+    }
+    guests.push({ name, child: g?.child ? 1 : 0, meal });
+  }
+
   const message = String(data.message ?? "").trim().slice(0, 1000) || null;
+  const label = guests.map((g) => g.name).join(", ").slice(0, 500);
 
-  if (!name) return json({ error: "Bitte gib deinen Namen an." }, 400);
-  if (attending === null) return json({ error: "Bitte sag uns, ob du kommst." }, 400);
-  if (attending === 1 && vegetarian === null)
-    return json({ error: "Bitte sag uns, ob du vegetarisch isst." }, 400);
+  const row = await env.DB.prepare(
+    "INSERT INTO rsvps (name, attending, message) VALUES (?, ?, ?) RETURNING id"
+  ).bind(label, attending, message).first();
 
-  await env.DB.prepare(
-    "INSERT INTO rsvps (name, attending, vegetarian, message) VALUES (?, ?, ?, ?)"
-  )
-    .bind(name, attending, vegetarian, message)
-    .run();
+  try {
+    await env.DB.batch(
+      guests.map((g) =>
+        env.DB.prepare("INSERT INTO guests (rsvp_id, name, is_child, meal) VALUES (?, ?, ?, ?)")
+          .bind(row.id, g.name, g.child, g.meal)
+      )
+    );
+  } catch (err) {
+    // keine halbe Rückmeldung zurücklassen
+    await env.DB.prepare("DELETE FROM rsvps WHERE id = ?").bind(row.id).run();
+    throw err;
+  }
 
   return json({ ok: true });
 }

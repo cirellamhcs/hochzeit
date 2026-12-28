@@ -29,6 +29,11 @@
     .no { color: var(--error); }
     td.msg { max-width: 280px; color: var(--muted); }
     .btn-sm { padding: 10px 18px; font-size: 13px; }
+    .stats-title { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-dark); margin: 0 0 10px; font-weight: 500; }
+    .stat--main b { font-size: 46px; }
+    tr.group-start td { border-top: 1.5px solid var(--gold); }
+    tbody tr:first-child td { border-top: 0; }
+    .tag { display: inline-block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--line); padding: 1px 6px; margin-left: 6px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -44,11 +49,19 @@
     </form>
 
     <div id="dash" hidden>
+      <p class="stats-title">Personen</p>
       <div class="stats">
-        <div class="card stat"><b id="s-yes">0</b><small>Zusagen</small></div>
+        <div class="card stat stat--main"><b id="s-yes">0</b><small>Zusagen</small></div>
+        <div class="card stat"><b id="s-adults">0</b><small>Erwachsene</small></div>
+        <div class="card stat"><b id="s-kids">0</b><small>Kinder</small></div>
         <div class="card stat"><b id="s-no">0</b><small>Absagen</small></div>
-        <div class="card stat"><b id="s-veg">0</b><small>Vegetarisch</small></div>
-        <div class="card stat"><b id="s-meat">0</b><small>Nicht veg.</small></div>
+      </div>
+      <p class="stats-title">Essen</p>
+      <div class="stats">
+        <div class="card stat"><b id="s-fleisch">0</b><small>Fleisch</small></div>
+        <div class="card stat"><b id="s-fisch">0</b><small>Fisch</small></div>
+        <div class="card stat"><b id="s-vegetarisch">0</b><small>Vegetarisch</small></div>
+        <div class="card stat"><b id="s-nichts">0</b><small>Kein Essen</small></div>
       </div>
       <div class="toolbar">
         <span class="muted" id="count"></span>
@@ -59,7 +72,7 @@
       </div>
       <div class="card table-wrap">
         <table>
-          <thead><tr><th>Name</th><th>Kommt</th><th>Vegetarisch</th><th>Nachricht</th><th>Datum</th></tr></thead>
+          <thead><tr><th>Name</th><th>Kommt</th><th>Essen</th><th>Nachricht</th><th>Datum</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -68,12 +81,15 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+  const MEALS = { fleisch: "Fleisch", fisch: "Fisch", vegetarisch: "Vegetarisch", nichts: "Kein Essen" };
   let rsvps = [];
   let pw = sessionStorage.getItem("admin-pw") || "";
 
   const fmtDate = (s) => new Date(s.replace(" ", "T") + "Z").toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
-  const yn = (v) => v === 1 ? "Ja" : v === 0 ? "Nein" : "–";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // eine Zeile pro Person
+  const people = () => rsvps.flatMap((r) => r.guests.map((g, i) => ({ ...g, r, first: i === 0, size: r.guests.length })));
 
   async function load() {
     const res = await fetch("/api/rsvps", { headers: { authorization: "Bearer " + pw } });
@@ -85,19 +101,21 @@
   }
 
   function render() {
-    const yes = rsvps.filter((r) => r.attending === 1);
+    const all = people();
+    const yes = all.filter((p) => p.r.attending);
     $("s-yes").textContent = yes.length;
-    $("s-no").textContent = rsvps.length - yes.length;
-    $("s-veg").textContent = yes.filter((r) => r.vegetarian === 1).length;
-    $("s-meat").textContent = yes.filter((r) => r.vegetarian === 0).length;
-    $("count").textContent = rsvps.length + " Rückmeldung" + (rsvps.length === 1 ? "" : "en");
-    $("rows").innerHTML = rsvps.map((r) => `
-      <tr>
-        <td>${esc(r.name)}</td>
-        <td class="${r.attending ? "yes" : "no"}">${yn(r.attending)}</td>
-        <td>${r.attending ? yn(r.vegetarian) : "–"}</td>
-        <td class="msg">${esc(r.message)}</td>
-        <td>${fmtDate(r.created_at)}</td>
+    $("s-kids").textContent = yes.filter((p) => p.child).length;
+    $("s-adults").textContent = yes.filter((p) => !p.child).length;
+    $("s-no").textContent = all.length - yes.length;
+    for (const m of Object.keys(MEALS)) $("s-" + m).textContent = yes.filter((p) => p.meal === m).length;
+    $("count").textContent = `${rsvps.length} Rückmeldung${rsvps.length === 1 ? "" : "en"} · ${all.length} Person${all.length === 1 ? "" : "en"}`;
+
+    $("rows").innerHTML = all.map((p) => `
+      <tr class="${p.first ? "group-start" : ""}">
+        <td>${esc(p.name)}${p.child ? '<span class="tag">Kind</span>' : ""}</td>
+        <td class="${p.r.attending ? "yes" : "no"}">${p.r.attending ? "Ja" : "Nein"}</td>
+        <td>${p.r.attending ? esc(MEALS[p.meal] ?? "–") : "–"}</td>
+        ${p.first ? `<td class="msg" rowspan="${p.size}">${esc(p.r.message)}</td><td rowspan="${p.size}">${fmtDate(p.r.created_at)}</td>` : ""}
       </tr>`).join("") || '<tr><td colspan="5" class="muted">Noch keine Rückmeldungen.</td></tr>';
     $("login").hidden = true;
     $("dash").hidden = false;
@@ -114,9 +132,11 @@
 
   $("csv").addEventListener("click", () => {
     const q = (s) => '"' + String(s ?? "").replace(/"/g, '""') + '"';
-    const lines = [["Name", "Kommt", "Vegetarisch", "Nachricht", "Datum"].map(q).join(";")]
-      .concat(rsvps.map((r) => [r.name, yn(r.attending), r.attending ? yn(r.vegetarian) : "", r.message, fmtDate(r.created_at)].map(q).join(";")));
-    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const head = ["Rückmeldung", "Name", "Kind", "Kommt", "Essen", "Nachricht", "Datum"];
+    const lines = [head.map(q).join(";")].concat(people().map((p) =>
+      [p.r.id, p.name, p.child ? "Ja" : "Nein", p.r.attending ? "Ja" : "Nein",
+       p.r.attending ? MEALS[p.meal] ?? "" : "", p.r.message, fmtDate(p.r.created_at)].map(q).join(";")));
+    const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "rueckmeldungen.csv" });
     a.click();
     URL.revokeObjectURL(a.href);

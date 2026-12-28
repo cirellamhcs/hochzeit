@@ -359,6 +359,50 @@ input[type="text"]:focus, textarea:focus {
 .choice input:checked + span { background: var(--gold); border-color: var(--gold); color: #fff; }
 .choice input:focus-visible + span { box-shadow: 0 0 0 3px rgba(179, 143, 74, .3); }
 
+/* Personen */
+.guests { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.guest {
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 16px 14px;
+  display: grid;
+  gap: 12px;
+  animation: pop .35s ease both;
+}
+.guest-head { display: flex; justify-content: space-between; align-items: baseline; }
+.guest-title { font-family: var(--script); font-size: 26px; line-height: 1; color: var(--gold-dark); }
+.guest-remove {
+  background: none; border: 0; padding: 4px 0;
+  font: 400 14px var(--sans); color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.guest-remove:hover { color: var(--error); }
+.guests:not(.multi) .guest-remove { display: none; }
+.guest-meal { display: grid; gap: 8px; }
+.sublabel { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.choices--4 { grid-template-columns: 1fr 1fr; gap: 8px; }
+.choices--4 .choice span { min-height: 46px; font-size: 16px; }
+@media (min-width: 520px) { .choices--4 { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 360px) { .choices--4 { grid-template-columns: 1fr 1fr; } }
+.guest.invalid { border-color: var(--error); }
+.check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; justify-self: start; padding: 4px 0; }
+.check input { width: 20px; height: 20px; accent-color: var(--gold); margin: 0; }
+.add-guest {
+  margin-top: 4px;
+  padding: 14px;
+  width: 100%;
+  background: none;
+  border: 1px dashed var(--gold);
+  color: var(--gold-dark);
+  font: 500 14px var(--sans);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .2s;
+}
+.add-guest:hover { background: var(--paper); }
+.add-guest span { font-size: 18px; margin-right: 4px; }
+
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 .form-error {

@@ -4,8 +4,8 @@ Statische Seite auf **Cloudflare Pages** mit RSVP-Formular. Die Antworten landen
 
 | Pfad          | Was                                              |
 |---------------|--------------------------------------------------|
-| `/`           | Landingpage mit Countdown, Ablauf, Ort und RSVP  |
-| `/admin.html` | Übersicht aller Antworten (Passwort nötig) + CSV |
+| `/`           | Landingpage + Rückmeldung für mehrere Personen (Essen: Fleisch/Fisch/Vegetarisch/Kein Essen) |
+| `/admin`      | Übersicht pro Person: Zusagen, Kinder, Essen (Passwort nötig) + CSV |
 
 ## Live
 - Seite: https://carla-und-andi.pages.dev
