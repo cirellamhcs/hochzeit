@@ -7,8 +7,13 @@ Statische Seite auf **Cloudflare Pages** mit RSVP-Formular. Die Antworten landen
 | `/`           | Landingpage mit Countdown, Ablauf, Ort und RSVP  |
 | `/admin.html` | Übersicht aller Antworten (Passwort nötig) + CSV |
 
+## Live
+- Seite: https://carla-und-andi.pages.dev
+- Admin: https://carla-und-andi.pages.dev/admin
+- QR-Code für die Einladung: `qr/qr-rueckmeldung.svg` (Druck) bzw. `.png`
+
 ## Texte anpassen
-Alles steht in `public/index.html`. Die Stellen sind mit `✏️` markiert.
+Alles steht in `public/index.html`. Platzhalter in `[ECKIGEN KLAMMERN]` (Hotels, Geschenk, Parken, Dresscode) noch ausfüllen.
 
 ## Lokal starten
 ```bash
