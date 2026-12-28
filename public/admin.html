@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rückmeldungen · Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link href="https://fonts.googleapis.com/css2?family=Allison&family=Parisienne&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .wrap { max-width: 900px; margin: 0 auto; padding: 48px 20px; }
+    h1 { font-family: var(--script); font-size: 52px; text-align: center; margin-bottom: 28px; }
+    .login { max-width: 380px; margin: 0 auto; display: grid; gap: 14px; }
+    input[type="password"] {
+      width: 100%; font: 400 17px var(--sans); padding: 14px 16px;
+      border: 1px solid var(--line); background: var(--paper);
+    }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat { text-align: center; padding: 18px 12px; }
+    .stat b { display: block; font-family: var(--sans); font-size: 38px; font-weight: 300; line-height: 1; color: var(--accent-dark); }
+    .stat small { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .table-wrap { overflow-x: auto; padding: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-weight: 400; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    .yes { color: var(--accent-dark); font-weight: 500; }
+    .no { color: var(--error); }
+    td.msg { max-width: 280px; color: var(--muted); }
+    .btn-sm { padding: 10px 18px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Rückmeldungen</h1>
+
+    <form class="card login" id="login">
+      <label class="field"><span>Passwort</span>
+        <input type="password" id="pw" autocomplete="current-password" required>
+      </label>
+      <p class="form-error" id="err" hidden></p>
+      <button class="btn btn--full" type="submit">Anzeigen</button>
+    </form>
+
+    <div id="dash" hidden>
+      <div class="stats">
+        <div class="card stat"><b id="s-yes">0</b><small>Zusagen</small></div>
+        <div class="card stat"><b id="s-no">0</b><small>Absagen</small></div>
+        <div class="card stat"><b id="s-veg">0</b><small>Vegetarisch</small></div>
+        <div class="card stat"><b id="s-meat">0</b><small>Nicht veg.</small></div>
+      </div>
+      <div class="toolbar">
+        <span class="muted" id="count"></span>
+        <span>
+          <button class="btn btn--ghost btn-sm" id="reload" type="button">Aktualisieren</button>
+          <button class="btn btn-sm" id="csv" type="button">Als CSV laden</button>
+        </span>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Kommt</th><th>Vegetarisch</th><th>Nachricht</th><th>Datum</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let rsvps = [];
+  let pw = sessionStorage.getItem("admin-pw") || "";
+
+  const fmtDate = (s) => new Date(s.replace(" ", "T") + "Z").toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
+  const yn = (v) => v === 1 ? "Ja" : v === 0 ? "Nein" : "–";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function load() {
+    const res = await fetch("/api/rsvps", { headers: { authorization: "Bearer " + pw } });
+    if (res.status === 401) throw new Error("Falsches Passwort.");
+    if (!res.ok) throw new Error("Fehler beim Laden.");
+    rsvps = (await res.json()).rsvps;
+    sessionStorage.setItem("admin-pw", pw);
+    render();
+  }
+
+  function render() {
+    const yes = rsvps.filter((r) => r.attending === 1);
+    $("s-yes").textContent = yes.length;
+    $("s-no").textContent = rsvps.length - yes.length;
+    $("s-veg").textContent = yes.filter((r) => r.vegetarian === 1).length;
+    $("s-meat").textContent = yes.filter((r) => r.vegetarian === 0).length;
+    $("count").textContent = rsvps.length + " Rückmeldung" + (rsvps.length === 1 ? "" : "en");
+    $("rows").innerHTML = rsvps.map((r) => `
+      <tr>
+        <td>${esc(r.name)}</td>
+        <td class="${r.attending ? "yes" : "no"}">${yn(r.attending)}</td>
+        <td>${r.attending ? yn(r.vegetarian) : "–"}</td>
+        <td class="msg">${esc(r.message)}</td>
+        <td>${fmtDate(r.created_at)}</td>
+      </tr>`).join("") || '<tr><td colspan="5" class="muted">Noch keine Rückmeldungen.</td></tr>';
+    $("login").hidden = true;
+    $("dash").hidden = false;
+  }
+
+  $("login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    pw = $("pw").value;
+    $("err").hidden = true;
+    try { await load(); } catch (err) { $("err").textContent = err.message; $("err").hidden = false; }
+  });
+
+  $("reload").addEventListener("click", () => load().catch((e) => alert(e.message)));
+
+  $("csv").addEventListener("click", () => {
+    const q = (s) => '"' + String(s ?? "").replace(/"/g, '""') + '"';
+    const lines = [["Name", "Kommt", "Vegetarisch", "Nachricht", "Datum"].map(q).join(";")]
+      .concat(rsvps.map((r) => [r.name, yn(r.attending), r.attending ? yn(r.vegetarian) : "", r.message, fmtDate(r.created_at)].map(q).join(";")));
+    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "rueckmeldungen.csv" });
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  if (pw) load().catch(() => sessionStorage.removeItem("admin-pw"));
+</script>
+</body>
+</html>

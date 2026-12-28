@@ -1,0 +1,9 @@
+name = "carla-und-andi"
+pages_build_output_dir = "public"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hochzeit-rsvp"
+database_id = "8b033167-3aa9-4fe8-870b-96642182dcd9"
+migrations_dir = "migrations"
